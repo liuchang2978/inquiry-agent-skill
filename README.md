@@ -33,6 +33,18 @@ inquiry-agent-github/
 
 ## 安装（WorkBuddy）
 
+### 方式一：对话提示词安装（推荐）
+
+把下面这段话直接发给 WorkBuddy 助手，其余交给它：
+
+> 帮我从 GitHub 安装一个询价技能，仓库地址：https://github.com/liuchang2978/inquiry-agent-skill 。请克隆仓库（遇到网络问题可走本机代理 http://127.0.0.1:7890），把仓库里的 `inquiry-agent/` 文件夹复制到用户级技能目录 `~/.workbuddy/skills/inquiry-agent/`（Windows 为 `C:\Users\<用户名>\.workbuddy\skills\inquiry-agent\`），注意不要出现两层嵌套。完成后告诉我如何验证。
+
+助手会自动执行克隆 → 复制 → 校验目录结构，并提示重启会话。装好后说一句"帮我询价"验证。
+
+> 注意：直接说"安装 skill"走的是 WorkBuddy 技能市场检索，搜不到 GitHub 仓库；安装 GitHub 技能需要像上面这样把仓库地址明确给到助手。
+
+### 方式二：手动安装
+
 1. 克隆本仓库：
 
    ```bash
