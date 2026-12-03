@@ -36,7 +36,7 @@ inquiry-agent-github/
 1. 克隆本仓库：
 
    ```bash
-   git clone https://github.com/<你的用户名>/inquiry-agent-github.git
+   git clone https://github.com/liuchang2978/inquiry-agent-skill.git
    ```
 
 2. 把 `inquiry-agent/` 整个文件夹复制到用户级技能目录：
