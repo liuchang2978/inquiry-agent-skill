@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# 运行中间产物
+items.json
+result*.json
+*.taxed.json
+*.normalized.json
+verify_report.json
+pdf_out/
+
+# OS / 编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# 百度网盘同步临时文件
+*.baiduyun.uploading.cfg

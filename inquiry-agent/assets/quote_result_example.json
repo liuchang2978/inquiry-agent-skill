@@ -1,0 +1,83 @@
+{
+  "generated_at": "2026-01-06",
+  "_comment": "结果 JSON 字段结构样例。来源链接、附件名、原文摘录均照录自真实公告（中国政府采购网，2026-01-06 发布）及其附件《投标报价明细表（联通-生态环境局）.pdf》（PDF 表格单元格按行拼接，去掉了换行空格）。条目 2 是为演示「估算价」字段而设的虚拟条目，它引用的依据价格同样来自该附件。估算价必须用 basis_refs 逐条列出依据，并通过 scripts/verify_evidence.py 门禁。",
+  "items": [
+    {
+      "id": "1",
+      "locator": "商务报价单!A4:D4",
+      "name": "全光谱环保专用摄像机",
+      "spec": "",
+      "brand": "",
+      "param": "一体化枪球水位识别球机；全景 F1.0 全彩镜头；细节 1/1.8″ 大倍率镜头；内置水尺读取算法；支持 SL651-2014",
+      "qty": "155",
+      "unit": "套",
+      "status": "verified",
+      "candidates": [
+        {
+          "source_title": "吉林市政府采购中心关于吉林市生态环境局购置吉林市入河排污口规范化建设项目(设备）项目中标(成交)结果公告",
+          "source_url": "https://www.ccgp.gov.cn/cggg/dfgg/zbgg/202601/t20260106_26041159.htm",
+          "captured_at": "2026-01-06",
+          "raw_price_text": "单价（元）20000",
+          "raw_price": 20000,
+          "tax_included": true,
+          "currency": "CNY",
+          "price_type": "中标价",
+          "source_grade": "B",
+          "evidence_level": "原文已核",
+          "evidence_location": "附件《投标报价明细表（联通-生态环境局）.pdf》第 2 页第 1 行",
+          "evidence_quote": "1 全光谱环保专用摄像机（核心产品） 套 155 海康 /DS-2SK8C1ABCDE-LM 单价（元）20000 合计（元）3100000",
+          "match_level": "参数匹配",
+          "match_note": "原表无型号，按参数匹配（枪球一体、水尺读取、1/1.8″ 细节镜头逐项对应）；数量 155 与明细表一致",
+          "note": "公告正文四栏均写「详见投标报价明细表」，单价取自附件 PDF；附件直链见公告页底部"
+        }
+      ],
+      "example": null,
+      "item_note": "",
+      "search_log": [
+        {"query": "全光谱环保专用摄像机 枪球一体 水位识别 价格"},
+        {"query": "吉林市 入河排污口 规范化建设 中标 结果公告"}
+      ]
+    },
+    {
+      "id": "2",
+      "locator": "商务报价单!A5:D5",
+      "name": "32倍红外网络球机",
+      "spec": "",
+      "brand": "",
+      "param": "32倍光学变倍；红外补光 150m；IP66",
+      "qty": "10",
+      "unit": "套",
+      "status": "example",
+      "candidates": [],
+      "example": {
+        "price_text": "约 11,000–12,000 元/套",
+        "basis_type": "同类中标价类比",
+        "basis": "未找到 32 倍球机的公开价格；依据同项目附件中 23 倍全彩智能球型摄像机（同为海康网络球机、红外补光 150m、IP66）的中标单价类比，倍数更高故小幅上浮",
+        "basis_calc": "依据①中标单价 10000 元/套（23 倍）；本条为 32 倍，按上浮 10% 得下限 10000×1.1=11000，上浮 20% 得上限 10000×1.2=12000",
+        "evidence_level": "原文已核",
+        "evidence_location": "附件《投标报价明细表（联通-生态环境局）.pdf》第 5 页第 5 行",
+        "evidence_quote": "5 全彩智能球型摄像机 套 147 海康 /DS-2DE72XYZUV-ABCDEF 单价（元）10000 合计（元）1470000",
+        "source_title": "吉林市政府采购中心关于吉林市生态环境局购置吉林市入河排污口规范化建设项目(设备）项目中标(成交)结果公告",
+        "source_url": "https://www.ccgp.gov.cn/cggg/dfgg/zbgg/202601/t20260106_26041159.htm",
+        "confidence": 0.30,
+        "note": "示例，非实际报价",
+        "basis_refs": [
+          {
+            "source_title": "吉林市政府采购中心关于吉林市生态环境局购置吉林市入河排污口规范化建设项目(设备）项目中标(成交)结果公告",
+            "source_url": "https://www.ccgp.gov.cn/cggg/dfgg/zbgg/202601/t20260106_26041159.htm",
+            "price": 10000,
+            "evidence_level": "原文已核",
+            "evidence_location": "附件《投标报价明细表（联通-生态环境局）.pdf》第 5 页第 5 行",
+            "evidence_quote": "5 全彩智能球型摄像机 套 147 海康 /DS-2DE72XYZUV-ABCDEF 单价（元）10000 合计（元）1470000"
+          }
+        ]
+      },
+      "item_note": "",
+      "search_log": [
+        {"query": "32倍 红外 网络球机 中标 单价"},
+        {"query": "32倍球机 成交 公告"},
+        {"query": "32倍 光学变倍 球型摄像机 招标"}
+      ]
+    }
+  ]
+}

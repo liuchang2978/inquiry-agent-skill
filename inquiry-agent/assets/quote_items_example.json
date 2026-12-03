@@ -1,0 +1,18 @@
+{
+  "source_file": "报价表.xlsx",
+  "source_type": "xlsx",
+  "warnings": [],
+  "items": [
+    {
+      "id": "1",
+      "locator": "Sheet1!A3:D3",
+      "name": "千兆交换机",
+      "name_raw": "千兆交换机 24口",
+      "spec": "S5735-L24T4S-A",
+      "brand": "华为",
+      "qty": "5",
+      "unit": "台",
+      "raw": {"名称": "千兆交换机 24口", "型号": "S5735-L24T4S-A", "品牌": "华为", "数量": "5", "单位": "台"}
+    }
+  ]
+}
