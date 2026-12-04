@@ -22,6 +22,7 @@ Usage:
 --legacy  relaxes checks for result files written before the evidence fields
           existed (missing fields become warnings). Placeholder / non-http
           URLs are always errors.
+--require-comparison  require comparison search records for verified items.
 --quiet   print only errors and the summary line.
 
 Exit code: 0 = no errors (warnings allowed), 1 = errors found.
@@ -31,7 +32,7 @@ import json
 import re
 import sys
 from decimal import Decimal, InvalidOperation
-from urllib.parse import urlparse
+from urllib.parse import urldefrag, urlparse
 
 FULL, SNIPPET = "原文已核", "摘要线索"
 CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
@@ -325,7 +326,27 @@ def check_example(where, ex, legacy, rep, stats):
         stats["estimates_checked"] += 1
 
 
-def check_item(item, legacy, rep, stats, hints=None):
+def check_comparison(where, item, candidates, rep):
+    queries = {
+        " ".join(entry["query"].casefold().split())
+        for entry in item.get("search_log") or []
+        if isinstance(entry, dict) and entry.get("round") == "横向比价"
+        and isinstance(entry.get("query"), str)
+    }
+    queries.discard("")
+    if len(queries) < 2:
+        rep.err(where, "E_COMPARISON_SHORT_SEARCH", "公开价条目需记录至少两组不同的横向比价查询")
+
+    original_sources = {
+        urldefrag(str(c["source_url"]).strip()).url
+        for c in candidates
+        if c.get("evidence_level") == FULL and c.get("source_url")
+    }
+    if len(original_sources) < 2 and not str(item.get("comparison_note") or "").strip():
+        rep.err(where, "E_COMPARISON_NOTE", "独立原文价格来源不足两项，需说明横向比价结果")
+
+
+def check_item(item, legacy, rep, stats, hints=None, require_comparison=False):
     where = f"条目 {item.get('id')}"
     status = item.get("status")
     cands = item.get("candidates") or []
@@ -341,6 +362,8 @@ def check_item(item, legacy, rep, stats, hints=None):
         if not cands:
             rep.err(where, "E_NO_CANDIDATE", "状态为 verified 但没有候选")
         else:
+            if require_comparison:
+                check_comparison(where, item, cands, rep)
             known = [c.get("match_level") for c in cands if c.get("match_level") in MATCH_LEVELS]
             if known and not any(ml in PRICED_MATCH for ml in known):
                 rep.err(where, "E_ALL_SAME_CATEGORY",
@@ -388,6 +411,8 @@ def main():
     ap.add_argument("--out", default=None, help="optional path for the JSON report")
     ap.add_argument("--legacy", action="store_true",
                     help="treat missing evidence fields as warnings (for files written before these fields existed)")
+    ap.add_argument("--require-comparison", action="store_true",
+                    help="require independent comparison searches for verified items")
     ap.add_argument("--quiet", action="store_true", help="print only errors and the summary line")
     args = ap.parse_args()
 
@@ -408,7 +433,7 @@ def main():
     stats = {"items": 0, "candidates": 0, "verified": 0, "example": 0, "unmatched": 0, "pending": 0,
              "full": 0, "snippet": 0, "estimates_checked": 0}
     for item in data.get("items", []):
-        check_item(item, args.legacy, rep, stats, hints)
+        check_item(item, args.legacy, rep, stats, hints, args.require_comparison)
 
     summary = {
         "input": args.input,

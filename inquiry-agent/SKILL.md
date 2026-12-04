@@ -66,9 +66,9 @@ version: 1.0.7
 1. **解析输入**：用 `scripts/extract_quote_items.py` 抽取为统一条目 JSON；多 Sheet 文件默认加 `--all-sheets`。字段无法确定时向用户确认，不猜测。
 2. **归一化与脱敏**：统一名称、规格、品牌、数量、单位、币种。脱敏由 `scripts/desensitize.py` 在抽取阶段自动执行（`--no-desensitize` 可跳过）：客户名、项目名、合同号、内部成本、联系人姓名、联系方式替换为占位符，脱敏结果写入 `search_fields`；**构造检索词只用 `search_fields`，条目原字段保持原值供清单展示**，原文保留在 `name_raw`/`raw`。
 3. **项目级信号检测（强制，逐条检索前必跑）**：运行 `python scripts/detect_project_signals.py --input <items.json> --out <items.json>`，机械扫描文档全文（含被跳过的非报价表与参数文本），提取地名、采购人/机构、招标惯用语、数量口径（如 57/57/10 成批）与成套编号信号，结果写入 items.json 的 `project_hints` 并给出推荐查询词 `suggested_queries`。**命中任一信号时，必须先按推荐词做 ≥3 组项目级查询（地名+设备反查、数量口径反查），命中公告即深挖附件、整表回填所有条目，之后才允许逐条检索做交叉补充**；不得因逐条检索先找到"参数匹配"候选就跳过项目级溯源——先到先得是本技能最主要的漏查模式。
-4. **联网检索（三轮，不得一轮无果就判"查不到"）**：项目级溯源（上一步）之后逐条走三轮：①型号/参数直查 → ②公告链检索并**下钻公告附件** → ③换写法补搜。**公告附件必查**：中标/成交/结果/合同/招标公告的正文通常只有整包总价，正文表格常直接写着"详见投标报价明细表"，逐条单价在页面底部的《投标报价明细表》《分项报价表》等附件里——命中公告就必须列出附件、下载、解析、与询价表逐行对账，并整表利用回填其他条目；只读正文就判定"公告没有单价"是本技能最主要的漏查原因。**要主动查更多信息**：不满足于第一条命中，附件读不到时换合同公告、候选人公示等同项目的其他公告继续找。每轮查询词记入 `search_log`。检索词只用脱敏后的 `search_fields`，查询模板与附件处理细节见 `search_playbook.md`。
-5. **证据核验与价格归一**：每条候选必填 `evidence_level`（原文已核 / 摘要线索）、`evidence_quote`（原文摘录）、`evidence_location`（公告正文，或附件《名》第 N 页第 M 行）、`match_level`（匹配等级）、`match_note`（差异说明）；每条估算价必填 `basis_refs`、`basis_calc`、`basis`。先运行 **`scripts/verify_evidence.py` 门禁（items.json 含 project_hints 时必须加 `--items <items.json>`，退出码非 0 时不得生成交付物）**，按输出的错误逐条修正后重跑。再运行 `scripts/apply_tax.py` 按物品类型（货物 13% / 建筑运输 9% / 服务 6%，依据《增值税法》）判定税率并换算含税/不含税价，再按来源等级与时效计算置信度（摘要线索上限 0.20、同类候选上限 0.30）。公开价格按含税惯例反算，保留原文价格与假设说明；一项交易含多税率时按主要业务计税（第十三条）。规则详见 `references/tax_rules.md`。
-6. **生成交付物**：固定输出两份文件——`scripts/build_styled_xlsx.py` 生成带样式 Excel，`scripts/build_html_preview.py` 生成 HTML 预览；不产出 CSV 或 Markdown 清单。查到多条时全部列出，每条带匹配等级、核验等级与原文摘录。**匹配不到的条目必须给估算价，且估算必须有依据**：`example` 中用 `basis_refs` 逐条列出依据（来源标题、链接、依据价、原文摘录），用 `basis_calc` 写明推算过程，`basis` 写明依据说明；依据类型按强弱取 同规格/同系列公开价 → 同类公开价/中标价类比 → 结构拆分推算 → 成本构成估算（各项成本都要有公开价），标注“示例，非实际报价”，置信度按依据类型取上限（0.30 / 0.26 / 0.20）。估算区间须落在依据价的 0.5–2 倍内。只有三轮检索（≥ 6 组查询）**且已按 project_hints 尝试项目级溯源**仍无可引用公开价格时，才记 `unmatched`，价格留空并附检索记录。状态标签由脚本按证据字段自动决定：公开价核实 / 线索待核实 / 估算价 / 未查到 / 待询价。**Excel 与 HTML 必须按原表顺序连续排列（Sheet 顺序 + 行号顺序），各种状态混排在同一张表内，不按状态拆分区块；状态只作为每条的标记列，便于用户逐项对照原表查找。** 两份文件的列结构、状态标记与术语说明保持一致。
+4. **联网检索（三轮，不得一轮无果就判"查不到"）**：项目级溯源（上一步）之后逐条走三轮：①型号/参数直查 → ②公告链检索并**下钻公告附件** → ③换写法补搜。**公告附件必查**：中标/成交/结果/合同/招标公告的正文通常只有整包总价，正文表格常直接写着"详见投标报价明细表"，逐条单价在页面底部的《投标报价明细表》《分项报价表》等附件里——命中公告就必须列出附件、下载、解析、与询价表逐行对账，并整表利用回填其他条目；只读正文就判定"公告没有单价"是本技能最主要的漏查原因。**命中后继续横向比价**：同项目明细或完全匹配价核实后，仍需为该设备查其他项目、厂商或电商公开价，先找同型号／同规格，再看同系列和同类。按检索手册执行，至少记录两组不同的横向查询。附件读不到时，继续找同项目的合同公告、候选人公示等。每轮查询词记入 `search_log`。检索词只用脱敏后的 `search_fields`，查询模板与附件处理细节见 `search_playbook.md`。
+5. **证据核验与价格归一**：每条候选必填 `evidence_level`（原文已核 / 摘要线索）、`evidence_quote`（原文摘录）、`evidence_location`（公告正文，或附件《名》第 N 页第 M 行）、`match_level`（匹配等级）、`match_note`（差异说明）；每条估算价必填 `basis_refs`、`basis_calc`、`basis`。先运行 **`scripts/verify_evidence.py --require-comparison` 门禁（items.json 含 project_hints 时必须加 `--items <items.json>`，退出码非 0 时不得生成交付物）**，按输出的错误逐条修正后重跑。再运行 `scripts/apply_tax.py` 按物品类型（货物 13% / 建筑运输 9% / 服务 6%，依据《增值税法》）判定税率并换算含税/不含税价，再按来源等级与时效计算置信度（摘要线索上限 0.20、同类候选上限 0.30）。公开价格按含税惯例反算，保留原文价格与假设说明；一项交易含多税率时按主要业务计税（第十三条）。规则详见 `references/tax_rules.md`。
+6. **生成交付物**：固定输出两份文件——`scripts/build_styled_xlsx.py` 生成带样式 Excel，`scripts/build_html_preview.py` 生成 HTML 预览；不产出 CSV 或 Markdown 清单。保留已核实的同项目明细作基准，合格的独立比价候选并列展示。每条带匹配等级、核验等级、差异说明和原文摘录。同一交易的镜像和重复附件合并为一条。**匹配不到的条目必须给估算价，且估算必须有依据**：`example` 中用 `basis_refs` 逐条列出依据（来源标题、链接、依据价、原文摘录），用 `basis_calc` 写明推算过程，`basis` 写明依据说明；依据类型按强弱取 同规格/同系列公开价 → 同类公开价/中标价类比 → 结构拆分推算 → 成本构成估算（各项成本都要有公开价），标注“示例，非实际报价”，置信度按依据类型取上限（0.30 / 0.26 / 0.20）。估算区间须落在依据价的 0.5–2 倍内。只有三轮检索（≥ 6 组查询）**且已按 project_hints 尝试项目级溯源**仍无可引用公开价格时，才记 `unmatched`，价格留空并附检索记录。状态标签由脚本按证据字段自动决定：公开价核实 / 线索待核实 / 估算价 / 未查到 / 待询价。**Excel 与 HTML 必须按原表顺序连续排列（Sheet 顺序 + 行号顺序），各种状态混排在同一张表内，不按状态拆分区块；状态只作为每条的标记列，便于用户逐项对照原表查找。** 两份文件的列结构、状态标记与术语说明保持一致。
 7. **可选回写**：用户明确要求回写时，用 `scripts/writeback_spec.py` 生成回写规格，再由适配层在**文件副本**上执行；绝不覆盖原始文件。完成后提示人工复核。
 
 ## 关键纪律
@@ -132,7 +132,7 @@ python scripts/detect_project_signals.py --input <items.json> --out <items.json>
 #    区间须落在依据价 0.5–2 倍内）、未查到是否查满三轮、
 #    存在项目级信号时 example/unmatched 条目是否做过项目级检索（--items）
 #    退出码非 0 不得继续生成交付物（旧版结果 JSON 可加 --legacy，只提醒不拦截）
-python scripts/verify_evidence.py --input <result.json> --items <items.json> [--out <report.json>]
+python scripts/verify_evidence.py --input <result.json> --items <items.json> --require-comparison [--out <report.json>]
 
 # 3. 按物品类型适用法定税率，计算含税/不含税价与税额
 python scripts/apply_tax.py --input <result.json> --out <result.taxed.json>
@@ -141,11 +141,11 @@ python scripts/apply_tax.py --input <result.json> --out <result.taxed.json>
 python scripts/normalize_price.py --input <result.taxed.json> --out <result.normalized.json>
 
 # 5. 【交付物 A】生成带样式的 Excel（与 HTML 预览同列；需 pip install openpyxl）
-python scripts/build_styled_xlsx.py --input <result.taxed.json> --out <清单.xlsx> --title "<项目名>"
+python scripts/build_styled_xlsx.py --input <result.normalized.json> --out <清单.xlsx> --title "<项目名>"
 
 # 6. 【交付物 B】生成 HTML 预览（原表顺序、多候选 ①②③ 对齐、含税/不含税分列、置信度、匹配等级与原文摘录、可搜索）
 #    内置打印样式：浏览器 Ctrl+P → 另存为 PDF，横向 A4、表头重复、配色保留
-python scripts/build_html_preview.py --input <result.taxed.json> --out <预览.html> --title "<项目名>" [--tip "项目专属提示"]
+python scripts/build_html_preview.py --input <result.normalized.json> --out <预览.html> --title "<项目名>" [--tip "项目专属提示"]
 
 # 7. 【可选】生成回写规格（不修改原文件，由适配层执行）
 python scripts/writeback_spec.py --input <result.normalized.json> --items <items.json> --out <writeback_spec.json>

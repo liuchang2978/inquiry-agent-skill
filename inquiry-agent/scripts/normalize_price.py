@@ -101,7 +101,7 @@ def confidence_of(candidate, generated_at, status):
 
 
 def candidate_sort_key(candidates):
-    """Rank candidates by evidence trust, then device match, then confidence.
+    """Rank candidates by evidence trust, project match, device match and confidence.
 
     The researcher supplies candidates ordered by match level; we preserve that
     match-level order (derived from first appearance) instead of hard-coding it.
@@ -124,7 +124,8 @@ def candidate_sort_key(candidates):
             str(c.get("source_grade") or "").upper(), 4)
         conf = c.get("confidence")
         conf = float(conf) if isinstance(conf, (int, float)) else -1.0
-        return (unverified, rank, grade, -conf)
+        same_project = 0 if c.get("same_project") is True else 1
+        return (unverified, same_project, rank, grade, -conf)
 
     return key
 

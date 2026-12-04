@@ -155,7 +155,9 @@ def build_row(item):
                 first_url = url
             src_l.append(f"{mark(idx)} {short(c.get('source_title'), 24)} · "
                          f"{c.get('source_grade')}级 · {c.get('captured_at')}\n   {url}")
-            note = "；".join(p for p in [str(c.get("note") or ""), str(c.get("price_type") or "")] if p)
+            note = "；".join(dict.fromkeys(p for p in [str(c.get("note") or ""),
+                                                      str(c.get("match_note") or ""),
+                                                      str(c.get("price_type") or "")] if p))
             ml = str(c.get("match_level") or "未标注")
             ev = "✓ 原文已核" if is_full(c) else "⚠ 仅搜索摘要"
             loc = short(c.get("evidence_location"), 40)
@@ -170,6 +172,9 @@ def build_row(item):
                 cv = GRADE_CONF.get(c.get("source_grade"))
             conf_l.append(f"{mark(idx)} {cv:.2f}" if isinstance(cv, (int, float)) else f"{mark(idx)} —")
         key = "verified" if any(is_full(c) for c in cands) else "quote_pending"
+        comparison_note = str(item.get("comparison_note") or "").strip()
+        if comparison_note:
+            note_l.append(f"横向比价：{comparison_note}")
         return {
             "values": [item["id"], item["locator"].split(":")[0], name,
                        f"{item['qty']} {item['unit']}",
@@ -179,6 +184,7 @@ def build_row(item):
                        "\n".join(conf_l) or conf_txt,
                        "\n".join(src_l) or "—", "\n".join(note_l) or "—"],
             "status": key, "conf": conf, "n": len(cands), "url": first_url,
+            "lines": len(cands) * LINES_PER_CAND + (1 + len(comparison_note) // 22 if comparison_note else 0),
         }
 
     if item["status"] == "example":
@@ -340,7 +346,7 @@ def build_notes(wb, data, title):
         ("置信度说明", "h"),
         ("综合来源可靠性与时效，0–1 越高越可信。等级基准 A=0.95、B=0.80、C=0.60、D=0.30，再乘时效系数（30 天内 1.0、31–90 天 0.9、91–180 天 0.75、超过 180 天 0.5）：≥0.80 高（厂商官网等 A 级来源、时效 30 天内的 B 级中标记录）；0.50–0.79 中（第三方平台 C 级、时效较长的 B 级记录）；<0.50 低（论坛等 D 级来源；估算价 ≤0.30、其中成本构成估算 ≤0.20，已标“示例，非实际报价”；「同类」候选 ≤0.30，「仅搜索摘要」候选 ≤0.20）。同一设备多条报价时，①②③… 为候选编号，各价格列按编号横向对应，置信度逐条标注（每条候选各自的来源等级，不共用一个值）。", ""),
         ("公开价候选未显式给出置信度时，按来源等级补默认值：A=0.95 / B=0.80 / C=0.60 / D=0.30（与 tax_rules.md 的等级基准一致）。", ""),
-        ("候选顺序：①②③ 先按核验等级（已打开原文核对的排在「仅搜索摘要」之前），同层级内按设备匹配度排列，再按来源等级 A/B/C/D（政采/官网优先于电商）与置信度降序；非按价格排序，也不自动取最低价。", ""),
+        ("候选顺序：①②③ 先按核验等级（已打开原文核对的排在「仅搜索摘要」之前），同层级内先保留同项目明细，再按设备匹配度排列，再按来源等级 A/B/C/D（政采/官网优先于电商）与置信度降序；非按价格排序，也不自动取最低价。", ""),
         ("匹配度与置信度是两个独立维度：① 表示「证据已核实且最贴合本设备」，不等于置信度数值最高——A 级官网的同系列价可达 0.95，可能高于参数逐项对应但来自 B 级政采公告的 0.80；「仅搜索摘要」候选强制 ≤0.20、「同类」候选 ≤0.30。采用前请核对来源页的型号、配置与计价口径（单价／整套总价）。", ""),
         ("", ""),
         ("使用边界", "h"),

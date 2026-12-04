@@ -133,7 +133,7 @@ python scripts/detect_project_signals.py --input items.json --out items.json
 
 ```bash
 # 3. 证据门禁
-python scripts/verify_evidence.py --input result.json --items items.json
+python scripts/verify_evidence.py --input result.json --items items.json --require-comparison
 ```
 
 证据门禁返回成功后，再计算税价并生成交付物。
@@ -144,8 +144,8 @@ python scripts/apply_tax.py --input result.json --out result.taxed.json
 python scripts/normalize_price.py --input result.taxed.json --out result.normalized.json
 
 # 5. 交付物：带样式 Excel（需 openpyxl）+ HTML 预览
-python scripts/build_styled_xlsx.py --input result.taxed.json --out 清单.xlsx --title "项目名"
-python scripts/build_html_preview.py --input result.taxed.json --out 预览.html --title "项目名"
+python scripts/build_styled_xlsx.py --input result.normalized.json --out 清单.xlsx --title "项目名"
+python scripts/build_html_preview.py --input result.normalized.json --out 预览.html --title "项目名"
 ```
 
 详见[检索策略](inquiry-agent/references/search_playbook.md)和[税率规则](inquiry-agent/references/tax_rules.md)。
