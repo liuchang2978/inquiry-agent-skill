@@ -14,6 +14,7 @@ NAME_HINTS = ("名称", "品名", "物料", "项目", "产品", "描述", "货�
 SPEC_HINTS = ("规格", "型号", "型号规格", "spec", "model", "part")
 PARAM_HINTS = ("参数", "功能参数", "技术参数", "规格参数", "技术要求", "项目要求", "需求", "要求", "功能描述", "param", "specification")
 BRAND_HINTS = ("品牌", "厂家", "制造商", "厂商", "brand", "manufacturer")
+MANUFACTURER_HEADERS = ("设备厂家", "厂家", "制造商", "制造商名称", "生产厂家", "生产厂商", "manufacturer")
 QTY_HINTS = ("数量", "数目", "个数", "qty", "quantity")
 UNIT_HINTS = ("单位", "计量单位", "unit")
 PRICE_HINTS = ("单价", "价格", "含税", "不含税", "price", "amount")
@@ -69,6 +70,7 @@ def detect_header(rows):
         "spec": find(SPEC_HINTS),
         "param": find(PARAM_HINTS),
         "brand": find(BRAND_HINTS),
+        "manufacturer": next((i for i, cell in enumerate(header) if cell.lower() in MANUFACTURER_HEADERS), None),
         "qty": find(QTY_HINTS),
         "unit": find(UNIT_HINTS),
     }
@@ -109,6 +111,9 @@ def rows_to_items(rows, header_idx, mapping, locator_fn, source_type, warnings):
             "raw": {str(header[i]).strip(): str(v).strip()
                     for i, v in enumerate(row) if i < len(header) and str(v).strip()},
         }
+        manufacturer = cell("manufacturer")
+        if manufacturer:
+            item["manufacturer"] = manufacturer
         items.append(item)
     if not items:
         warnings.append("未抽取到有效条目，请检查表头或数据区域")
@@ -384,6 +389,9 @@ def parse_json(path):
             "unit": str(row.get("unit") or row.get("单位") or "").strip(),
             "raw": row,
         }
+        manufacturer = str(next((row[key] for key in MANUFACTURER_HEADERS if row.get(key)), "")).strip()
+        if manufacturer:
+            item["manufacturer"] = manufacturer
         if item["name"]:
             items.append(item)
     return items, []

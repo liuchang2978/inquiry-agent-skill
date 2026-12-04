@@ -1,6 +1,6 @@
-# WorkBuddy 适配器（默认）
+# WorkBuddy 适配器
 
-用户未指定平台时使用本适配器。
+当前运行环境确认为 WorkBuddy，或用户明确选择 WorkBuddy 适配器时使用。工具缺失时参考 [通用适配器](generic.md)。
 
 ## 能力映射
 

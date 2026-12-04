@@ -5,7 +5,7 @@
 用法：
   python scripts/build_styled_xlsx.py --input <taxed.json> --out <清单.xlsx> [--title "项目名"]
 输出：
-  Sheet1「询价清单」：14 列，一个设备一行，多候选以 ①②③ 编号在单元格内堆叠对齐。
+  Sheet1「询价清单」：15 列，一个设备一行，多候选以 ①②③ 编号在单元格内堆叠对齐。
   Sheet2「说明」：税率依据、换算公式、含税口径假设、分类统计、置信度说明、来源链接、使用边界。
 """
 import argparse
@@ -27,10 +27,10 @@ SOURCE_LABELS = [
 
 HEADERS = [
     "序号", "原表定位", "设备名称 / 关键参数", "数量",
-    "不含税单价", "含税单价", "不含税总价", "含税总价", "来源标价",
+    "不含税单价", "含税单价", "不含税总价", "含税总价", "来源标价", "设备厂家",
     "状态", "物品类型 / 税率", "置信度", "来源", "说明 / 依据",
 ]
-WIDTHS = [6, 17, 36, 9, 14, 14, 16, 16, 42, 13, 16, 9, 42, 48]
+WIDTHS = [6, 17, 36, 9, 14, 14, 16, 16, 42, 28, 13, 16, 9, 42, 48]
 
 HEAD_FILL = PatternFill("solid", fgColor="20456E")
 HEAD_FONT = Font(name="微软雅黑", size=10, bold=True, color="FFFFFF")
@@ -133,10 +133,12 @@ def build_row(item):
     type_cell = f"{item.get('item_type') or '—'}\n{rate}"
     conf = best_confidence(item)
     conf_txt = f"{conf:.2f}" if isinstance(conf, (int, float)) else "—"
+    manufacturer = " ".join(str(item.get("manufacturer") or "").split()) or "—"
 
     if item["status"] == "verified":
         cands = item.get("candidates") or []
         ex_l, in_l, tex_l, tin_l, raw_l, src_l, note_l, conf_l = [], [], [], [], [], [], [], []
+        manufacturer_l = []
         first_url = ""
         for idx, c in enumerate(cands, 1):
             pe, pi = c.get("price_excl"), c.get("price_incl")
@@ -146,6 +148,8 @@ def build_row(item):
             tin_l.append(f"{mark(idx)} {money(total(pi, qty))}")
             raw_l.append(f"{mark(idx)} {short(c.get('raw_price_text'), 60)}\n"
                          f"   {short(c.get('conversion_note'), 46)}")
+            candidate_manufacturer = " ".join(str(c.get("manufacturer") or "").split()) or "—"
+            manufacturer_l.append(f"{mark(idx)} {candidate_manufacturer}")
             url = str(c.get("source_url") or "")
             if url and not first_url:
                 first_url = url
@@ -171,7 +175,7 @@ def build_row(item):
                        f"{item['qty']} {item['unit']}",
                        "\n".join(ex_l) or "—", "\n".join(in_l) or "—",
                        "\n".join(tex_l) or "—", "\n".join(tin_l) or "—",
-                       "\n".join(raw_l) or "—", STATUS_STYLE[key][0], type_cell,
+                       "\n".join(raw_l) or "—", "\n".join(manufacturer_l) or "—", STATUS_STYLE[key][0], type_cell,
                        "\n".join(conf_l) or conf_txt,
                        "\n".join(src_l) or "—", "\n".join(note_l) or "—"],
             "status": key, "conf": conf, "n": len(cands), "url": first_url,
@@ -209,7 +213,7 @@ def build_row(item):
                        rng(total(lo, qty), total(hi, qty)),
                        rng(total(ilo, qty), total(ihi, qty)),
                        f"{ex.get('price_text') or ''}\n   {ex.get('tax_assumption') or ''}",
-                       STATUS_STYLE["example"][0], type_cell, conf_txt,
+                       manufacturer, STATUS_STYLE["example"][0], type_cell, conf_txt,
                        "\n".join(src_lines) or "—",
                        "\n".join(basis_lines)],
             "status": "example", "conf": conf, "n": 1, "url": url,
@@ -223,7 +227,7 @@ def build_row(item):
         return {
             "values": [item["id"], item["locator"].split(":")[0], name,
                        f"{item['qty']} {item['unit']}",
-                       "—", "—", "—", "—", "—",
+                       "—", "—", "—", "—", "—", manufacturer,
                        STATUS_STYLE["pending"][0], type_cell, "—", "—",
                        short(why, 160)],
             "status": "pending", "conf": None, "n": 1, "url": "",
@@ -236,7 +240,7 @@ def build_row(item):
     return {
         "values": [item["id"], item["locator"].split(":")[0], name,
                    f"{item['qty']} {item['unit']}",
-                   "—", "—", "—", "—", "—",
+                   "—", "—", "—", "—", "—", manufacturer,
                    STATUS_STYLE["unmatched"][0], type_cell, "—", "—",
                    "\n".join(why_lines)],
         "status": "unmatched", "conf": None, "n": 1, "url": "",
@@ -247,9 +251,13 @@ def style_sheet(ws, rows_meta):
     for col, w in enumerate(WIDTHS, 1):
         ws.column_dimensions[get_column_letter(col)].width = w
     ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:N{ws.max_row}"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(HEADERS))}{ws.max_row}"
+    manufacturer_col = HEADERS.index("设备厂家") + 1
+    status_col = HEADERS.index("状态") + 1
+    confidence_col = HEADERS.index("置信度") + 1
+    source_col = HEADERS.index("来源") + 1
 
-    for col in range(1, 15):
+    for col in range(1, len(HEADERS) + 1):
         c = ws.cell(row=1, column=col)
         c.fill = HEAD_FILL
         c.font = HEAD_FONT
@@ -262,11 +270,11 @@ def style_sheet(ws, rows_meta):
         lines = meta.get("lines") or n * LINES_PER_CAND
         ws.row_dimensions[r].height = min(330, max(34, lines * 14 + 10))
         conf = meta["conf"]
-        for col in range(1, 15):
+        for col in range(1, len(HEADERS) + 1):
             c = ws.cell(row=r, column=col)
             c.font = BODY
             c.alignment = Alignment(vertical="center", wrap_text=True,
-                                    horizontal="center" if col in (1, 4, 10, 12) else "left")
+                                    horizontal="center" if col in (1, 4, status_col, confidence_col) else "left")
             c.border = BORDER
         for col in (5, 7):
             ws.cell(row=r, column=col).font = GREEN
@@ -274,15 +282,16 @@ def style_sheet(ws, rows_meta):
             ws.cell(row=r, column=col).font = BLUE
         for col in (7, 8):
             ws.cell(row=r, column=col).fill = TOTAL_FILL
-        sc = ws.cell(row=r, column=10)
+        ws.cell(row=r, column=manufacturer_col).data_type = "s"
+        sc = ws.cell(row=r, column=status_col)
         label, fill, color = STATUS_STYLE.get(meta["status"], STATUS_STYLE["unmatched"])
         sc.fill = fill
         sc.font = Font(name="微软雅黑", size=10, bold=True, color=color)
-        cc = ws.cell(row=r, column=12)
+        cc = ws.cell(row=r, column=confidence_col)
         if isinstance(conf, (int, float)):
             cc.fill = CONF_HI if conf >= 0.8 else (CONF_MID if conf >= 0.5 else CONF_LOW)
         if meta["url"]:
-            ws.cell(row=r, column=13).hyperlink = meta["url"]
+            ws.cell(row=r, column=source_col).hyperlink = meta["url"]
 
 
 def build_notes(wb, data, title):

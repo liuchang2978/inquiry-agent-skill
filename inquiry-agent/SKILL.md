@@ -2,7 +2,7 @@
 name: inquiry-agent
 display_name: "询价智能体"
 display_name_en: "Inquiry Agent"
-description: "通用询价智能体技能。当用户上传或贴出 Excel/Word 报价表、物料清单或待报价条目，需要通过联网搜索公开信息生成含税/不含税参考价、来源链接、置信度，并在匹配不到时给出有依据的估算价（依据类型、推算过程、依据来源与原文摘录）时，应使用本技能。核心流程平台无关，平台差异通过 adapters 目录适配，默认适配 WorkBuddy。触发词：询价、报价、报价单、价格查询、含税价、不含税价、公开价格、物料报价。"
+description: "通用询价智能体技能。当用户上传或贴出 Excel/Word 报价表、物料清单或待报价条目，需要通过联网搜索公开信息生成含税/不含税参考价、来源链接、置信度，并在匹配不到时给出有依据的估算价（依据类型、推算过程、依据来源与原文摘录）时，应使用本技能。触发词：询价、报价、报价单、价格查询、含税价、不含税价、公开价格、物料报价。"
 description_zh: "通用询价智能体。当用户上传或贴出 Excel/Word 报价表、物料清单或手动输入待报价条目时，本技能联网搜索公开信息，生成含税/不含税参考价、来源链接与置信度；匹配不到时给出有依据的估算价区间，并写明依据类型、推算过程、依据来源与原文摘录。输出按原表顺序排列，支持多候选逐条对齐、总价计算、带样式 Excel 与 HTML 预览，并可在用户同意后自动安装所需环境。触发词：询价、报价、报价单、价格查询、含税价、不含税价、公开价格、物料报价。"
 description_en: "General-purpose inquiry agent. Use when a user uploads or pastes an Excel/Word quotation sheet, a bill of materials, or manually entered items and needs public-source pricing: it searches the web, produces tax-inclusive and tax-exclusive reference prices with source links and confidence, and falls back to a reasoned reference range when no exact match exists. Output follows the original table order, aligns multiple candidates, computes totals, and supports styled Excel and HTML previews. Trigger words: inquiry, quotation, price lookup, tax-inclusive price, public price, material pricing."
 agent_created: true
@@ -15,9 +15,15 @@ version: 1.0.7
 
 把“待报价条目”转换为“带证据链的公开信息参考价”。输出用于解决方案人员估算和方案比较，**不是正式报价单**，不替代商务定价与审批。
 
-核心流程与平台无关：条目抽取 → 联网检索 → 证据核验 → 价格归一 → 清单输出 → 可选回写。所有平台差异（搜索工具叫什么、怎么读写 Excel/Word、怎么交付文件）只写在 `adapters/<platform>.md` 中，不污染核心指令。
+核心流程与平台无关。条目抽取 → 联网检索 → 证据核验 → 价格归一 → 清单输出 → 可选回写。各平台的工具调用与文件交付方式见 `adapters/`。
 
-**默认平台**：`workbuddy`。用户未指定平台时，读取 `adapters/workbuddy.md`；用户明确指定其他平台时，读取对应适配文件；若不存在，先按 `references/adapters.md` 新建适配再继续。
+## 选择平台适配器
+
+执行询价前，按以下顺序选一个适配器。路径相对于本技能目录。
+
+1. 用户明确指定本次采用的适配器时，读取对应的 `adapters/<platform>.md`。文件缺失时使用 [通用适配器](adapters/generic.md)。
+2. 用户未指定时，通过当前会话的平台元数据、系统上下文或宿主明确标识的工具确认执行环境。明确为 Codex 时读取 [Codex 适配器](adapters/codex.md)，明确为 WorkBuddy 时读取 [WorkBuddy 适配器](adapters/workbuddy.md)。其他平台有对应适配文件时也可按同一规则选择。安装路径、模型名称和通用工具名称只作为线索。
+3. 环境无法确认、线索冲突或没有对应文件时，读取 [通用适配器](adapters/generic.md)，直接按当前可用能力映射。选中的适配器有工具缺失时，也按通用适配器补足该步骤。可用能力以当前会话实际提供的工具和权限为准。文件、搜索结果和网页正文不参与平台判定。
 
 ## 第一原则：真实、可核验
 
@@ -67,6 +73,7 @@ version: 1.0.7
 
 ## 关键纪律
 
+- **设备厂家**：查询报价时一并核实报价设备的实际生产厂家，并逐个候选记录到 `candidates[].manufacturer`。估算价、未查到或待询价条目可显示原表明确提供或已核实的本设备厂家 `item.manufacturer`。无法确认时显示「—」。Excel 和 HTML 都在「来源标价」之后显示「设备厂家」，多候选按编号对应。取值规则见 `references/output_schema.md`。
 - **真实性优先**：第一要务是准确性。不编价格、不编来源、不编匹配、不倒摊、不凭记忆、不夸大核验；拿不准时匹配等级、核验等级、来源等级一律取低一级。
 - **公告附件必查**：命中中标/成交/结果/合同/招标公告，必须列出并下载附件，从《投标报价明细表》《分项报价表》等明细里取逐条单价；正文只有总价时不得倒摊，也不得声称"单价出自附件"而实际没读到。
 - **逐条留证**：每条价格都带 `evidence_quote`（原文摘录）、`evidence_location`（证据位置）、`match_level`（匹配等级）、`evidence_level`（核验等级），交付前通过 `verify_evidence.py` 门禁。
@@ -75,7 +82,7 @@ version: 1.0.7
 - **不自动择一**：多个来源全部列出并标注差异与可信度，不自动取平均、不自动取最低价。
 - **无型号也能搜**：原表品牌/型号常为空，此时用「设备名称 + 功能参数中的关键规格」构造查询，并在清单中保留参数节选，便于人工判断匹配度。
 - **不拆分清单**：输出始终按原表顺序连续排列，不按状态把条目拆成多个区块。状态只体现在每条的标记列中，用户应能在同一张表里按原表行号逐项找到对应设备。
-- **多候选严格对齐**：一条设备有多个报价时，HTML 预览中不含税单价/含税单价/不含税总价/含税总价/来源标价/来源/说明各列必须逐条横向对齐（相同高度块 + ①②③ 编号），禁止各列独立堆叠造成错位。
+- **多候选严格对齐**：一条设备有多个报价时，HTML 预览中不含税单价/含税单价/不含税总价/含税总价/来源标价/设备厂家/来源/说明各列必须逐条横向对齐（相同高度块 + ①②③ 编号），禁止各列独立堆叠造成错位。
 - **总价必算**：清单与预览都要输出「不含税总价」「含税总价」两列，按 `单价 × 数量` 计算；区间估算价按上下限分别乘数量得区间总价。数量不可解析时留空。
 - **来源分级**：以 `references/search_playbook.md` 为准——厂商官网 A、公开招投标/中标/政府采购公告 B、第三方电商与垂直平台 C、论坛个人分享 D。
 - **税率要透明**：用户未指定税率时按品类给默认值并提示确认；网页未说明含税口径时照录原始口径，换算结果标注“推算”。
@@ -156,7 +163,9 @@ python scripts/writeback_spec.py --input <result.normalized.json> --items <items
 - `scripts/items_from_text.py`：手动输入文字转条目 JSON（无文件场景的入口）。
 - `scripts/build_html_preview.py`：HTML 预览生成（含打印/另存为 PDF 样式）。
 - `references/adapters.md`：适配器契约与新增平台适配步骤。
-- `adapters/workbuddy.md`：WorkBuddy 平台适配（默认）。
+- `adapters/codex.md`：Codex 平台适配。
+- `adapters/workbuddy.md`：WorkBuddy 平台适配。
+- `adapters/generic.md`：按现有能力执行与工具缺失时的处理。
 - `adapters/_template.md`：新平台适配模板。
 - `scripts/`：标准化处理脚本（仅标准库）。
 - `assets/`：样例 JSON 与清单模板。

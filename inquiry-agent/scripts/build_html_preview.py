@@ -61,6 +61,7 @@ tr.sheet-start td{border-top:2px solid #bcd0e4}
 .excl{color:#1a6b3c}
 .incl{color:#1a4f8a}
 .raw{min-width:170px;max-width:250px;color:#7a4a12;font-size:11px}
+.manufacturer{min-width:135px;max-width:200px}
 .status,.typecell{white-space:nowrap}
 .typecell{font-size:11px;color:#5b4a86}
 .typecell .r{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:8px;background:#eef0f2;color:#4a5764;font-weight:700}
@@ -99,7 +100,7 @@ body{background:#fff;padding:0;font-size:10px}
 table{font-size:8.5px}
 th{position:static!important;white-space:normal!important;padding:6px 5px!important}
 td{padding:5px!important}
-.num,.num.total,.raw,.src,.note-cell,.name,.param{min-width:0!important;max-width:none!important}
+.num,.num.total,.raw,.manufacturer,.src,.note-cell,.name,.param{min-width:0!important;max-width:none!important}
 .cand{height:auto!important;min-height:26px!important;overflow:visible!important}
 tr{break-inside:avoid;page-break-inside:avoid}
 thead{display:table-header-group}
@@ -347,6 +348,7 @@ def build_rows(items):
 
         if item["status"] == "verified":
             ex_l, in_l, tex_l, tin_l, raw_l, src_l, note_l = [], [], [], [], [], [], []
+            manufacturer_l = []
             cands = item.get("candidates") or []
             for idx, c in enumerate(cands, 1):
                 pe, pi = c.get("price_excl"), c.get("price_incl")
@@ -356,6 +358,10 @@ def build_rows(items):
                 tin_l.append(cand(money(total(pi, qty)), idx))
                 raw_l.append(cand(short(c.get("raw_price_text"), 60), idx,
                                   short(c.get("conversion_note"), 46)))
+                manufacturer = " ".join(str(c.get("manufacturer") or "").split())
+                manufacturer_l.append(cand(esc(manufacturer or "—"), idx, title=manufacturer))
+                if manufacturer:
+                    search += " " + manufacturer.lower()
                 src_l.append(cand(source_links(c.get("source_url")), idx,
                                   f'{short(c.get("source_title"), 24)} · {esc(c.get("source_grade"))}级 · {esc(c.get("captured_at"))}'))
                 note = "；".join(p for p in [str(c.get("note") or ""), str(c.get("price_type") or "")] if p)
@@ -371,6 +377,7 @@ def build_rows(items):
                 f'<td class="num total incl">{"".join(tin_l) or "—"}</td>'
                 f'<td class="raw">{"".join(raw_l) or "—"}</td>'
             )
+            manufacturer_cell = f'<td class="manufacturer">{"".join(manufacturer_l) or "—"}</td>'
             status_cell = (f'<td class="status"><span class="sv {"v" if full else "p"}">'
                            f'{"公开价核实" if full else "线索待核实"}</span></td>')
             conf_l = []
@@ -384,6 +391,10 @@ def build_rows(items):
             )
         else:
             ex = item.get("example") or {}
+            manufacturer = " ".join(str(item.get("manufacturer") or "").split())
+            manufacturer_cell = f'<td class="manufacturer">{cand(esc(manufacturer or "—"), title=manufacturer)}</td>'
+            if manufacturer:
+                search += " " + manufacturer.lower()
             if item["status"] == "example":  # estimate: price derived from cited public prices, basis shown in full
                 basis_html, n_basis = estimate_basis_html(ex)
                 lo, hi = ex.get("price_low_excl"), ex.get("price_high_excl")
@@ -422,7 +433,7 @@ def build_rows(items):
                 tail = (f'<td class="src">—</td>'
                         f'<td class="note-cell">{cand(short(why, 120), sub=search_log_text(item))}</td>')
         rows.append(f'<tr data-row="1" data-search="{esc(search)}"{cls}>'
-                    f'{head}{price_cells}{status_cell}{type_cell}{conf_cell}{tail}</tr>')
+                    f'{head}{price_cells}{manufacturer_cell}{status_cell}{type_cell}{conf_cell}{tail}</tr>')
     return rows
 
 
@@ -491,11 +502,12 @@ def main():
 <b>待询价：</b>尚未检索的条目（条目较多时分批执行），检索后状态会更新；它不等于"未查到"。<br>
 <b>置信度说明：</b>综合来源可靠性与时效，0–1 越高越可信。等级基准 A=0.95、B=0.80、C=0.60、D=0.30，再乘时效系数（30 天内 1.0、31–90 天 0.9、91–180 天 0.75、超过 180 天 0.5）：<span class="conf hi">≥0.80 高</span>（厂商官网等 A 级来源、时效 30 天内的 B 级中标记录）、<span class="conf mid">0.50–0.79 中</span>（第三方平台 C 级、时效较长的 B 级记录）、<span class="conf low">&lt;0.50 低</span>（论坛等 D 级来源；估算价 ≤0.30、其中成本构成估算 ≤0.20，已标"示例，非实际报价"；「同类」候选 ≤0.30，「仅搜索摘要」候选 ≤0.20）。同一设备多条报价时，<b>①②③…</b> 为候选编号，各价格列按编号横向对应，<b>置信度逐条标注</b>（每条候选各自的来源等级，不共用一个值）。<br>
 <b>候选顺序：</b>①②③ 先按<b>核验等级</b>（已打开原文核对的排在「仅搜索摘要」之前），同层级内按<b>设备匹配度</b>排列，再按<b>来源等级 A/B/C/D</b>（政采/官网优先于电商）与<b>置信度</b>降序；<b>非按价格排序</b>，也不自动取最低价。<b>匹配度与置信度是两个独立维度</b>：① 表示「证据已核实且最贴合本设备」，<b>不等于置信度数值最高</b>——A 级官网的同系列价可达 0.95，可能高于参数逐项对应但来自 B 级政采公告的 0.80；「仅搜索摘要」候选强制 ≤0.20、「同类」候选 ≤0.30。采用前请核对来源页的型号、配置与计价口径（单价／整套总价）。</div>
-<div class="toolbar"><input id="q" type="search" placeholder="搜索设备名称 / 参数 / 定位" oninput="filterRows()">
+<div class="toolbar"><input id="q" type="search" placeholder="搜索设备名称 / 参数 / 厂家 / 定位" oninput="filterRows()">
 <span class="hint">当前显示 <b id="shown">{len(items)}</b> / {len(items)} 条（搜索仅用于定位，不改变原表顺序）</span></div>
 <div class="scroll"><table id="qlist"><thead><tr>
 <th>序号</th><th>原表定位</th><th>设备名称 / 关键参数</th><th>数量</th>
 <th>不含税单价</th><th>含税单价</th><th>不含税总价</th><th>含税总价</th><th>来源标价</th>
+<th>设备厂家</th>
 <th>状态</th><th>物品类型 / 税率</th><th>置信度</th><th>来源</th><th>说明 / 依据</th>
 </tr></thead><tbody>{''.join(rows)}</tbody></table></div>
 <div class="disclaimer"><b>使用边界：</b>价格按国家法定税率由公开价反算，总价由单价乘数量得出，仅供内部估算与方案比较，<b>不构成对外报价或商务承诺</b>。正式报价须以合同约定税率、发票类型及供应商报价为准，并经商务/财务复核。<br>
