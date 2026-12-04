@@ -6,7 +6,7 @@ description: "通用询价智能体技能。当用户上传或贴出 Excel/Word 
 description_zh: "通用询价智能体。当用户上传或贴出 Excel/Word 报价表、物料清单或手动输入待报价条目时，本技能联网搜索公开信息，生成含税/不含税参考价、来源链接与置信度；匹配不到时给出有依据的估算价区间，并写明依据类型、推算过程、依据来源与原文摘录。输出按原表顺序排列，支持多候选逐条对齐、总价计算、带样式 Excel 与 HTML 预览，并可在用户同意后自动安装所需环境。触发词：询价、报价、报价单、价格查询、含税价、不含税价、公开价格、物料报价。"
 description_en: "General-purpose inquiry agent. Use when a user uploads or pastes an Excel/Word quotation sheet, a bill of materials, or manually entered items and needs public-source pricing: it searches the web, produces tax-inclusive and tax-exclusive reference prices with source links and confidence, and falls back to a reasoned reference range when no exact match exists. Output follows the original table order, aligns multiple candidates, computes totals, and supports styled Excel and HTML previews. Trigger words: inquiry, quotation, price lookup, tax-inclusive price, public price, material pricing."
 agent_created: true
-version: 1.0.7
+version: 1.0.8
 ---
 
 # Inquiry Agent（通用询价智能体）
